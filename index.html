@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Jeu 9x9 — Apprentissage</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <div class="header">
+    <img src="assets/logo.svg" alt="" class="logo" aria-hidden="true">
+    <h1>Jeu 9x9 — Apprentissage</h1>
+  </div>
+
+  <div class="hud">
+    <div class="hud-item">Mode&nbsp;: <strong id="modeDisplay">—</strong></div>
+    <div class="hud-item">Départ IA&nbsp;: <strong id="startPos">—</strong></div>
+    <div class="hud-item">Cible&nbsp;: <strong id="targetPos">—</strong></div>
+    <div class="hud-item">Temps&nbsp;: <span id="time">0.0</span>s / <span id="limit">45</span>s</div>
+    <div class="hud-item">Niveau&nbsp;: <span id="level">1</span></div>
+    <div class="hud-item">Cases tracées&nbsp;: <strong id="traceCount">1</strong></div>
+    <div class="hud-item">Optimal&nbsp;: <strong id="optimalDist">—</strong></div>
+    <div class="hud-item">Essais&nbsp;: <span id="attemptsCount">0</span></div>
+    <div class="hud-item">Statut&nbsp;: <span id="status">—</span></div>
+  </div>
+
+  <!-- Légende -->
+  <div class="legend">
+    <span class="leg-item"><span class="leg-dot leg-start"></span>Départ IA (ligne 1)</span>
+    <span class="leg-item"><span class="leg-dot leg-trace"></span>Tracé joueur</span>
+    <span class="leg-item"><span class="leg-dot leg-target"></span>Cible (dernière case)</span>
+    <span class="leg-item"><span class="leg-dot leg-hint"></span>Case accessible</span>
+    <span class="leg-item"><span class="leg-dot leg-obstacle"></span>Obstacle</span>
+  </div>
+
+  <div class="grid-wrapper">
+    <div id="grid" class="grid" role="grid" aria-label="Grille de jeu"></div>
+    <div id="wordDisplay" class="word-display" hidden></div>
+  </div>
+
+  <div class="controls">
+    <p class="ctrl-hint">
+      L'IA place le <strong>départ</strong> (violet) et la <strong>cible</strong> (jaune) n'importe où sur la grille.
+      Trace ton chemin case par case — <strong>horizontal ou vertical</strong>, librement — pour atteindre la cible.
+      Les <strong>obstacles</strong> (cases noires) bloquent le passage : réfléchis à ton itinéraire !
+      &nbsp;·&nbsp; <kbd>←↑→↓</kbd> avance &nbsp;·&nbsp; <kbd>⌫</kbd> annule &nbsp;·&nbsp; clic sur la dernière case = reculer
+    </p>
+    <div class="buttons">
+      <button id="startBtn">Reprendre</button>
+      <button id="pauseBtn">Pause</button>
+      <button id="clearTraceBtn" class="btn-clear">Effacer tracé</button>
+      <button id="newTargetBtn">Nouvelle cible</button>
+      <button id="resetBtn">Recommencer</button>
+    </div>
+    <div class="obst-row">
+      <label>Obstacles&nbsp;: <input id="obstCount" type="number" min="0" max="40" value="6" style="width:52px"></label>
+      <button id="toggleObst">Desactiver obstacles</button>
+    </div>
+    <div class="extras-row">
+      <label><input id="soundToggle" type="checkbox" checked> Son</label>
+      <button id="runTests">Tests</button>
+    </div>
+    <p class="score-line">Score&nbsp;: <strong id="score">0</strong></p>
+  </div>
+  <div id="testResults"></div>
+
+  <!-- Overlay sélection de mot -->
+  <div id="wordSelect" class="overlay word-select-bg" hidden>
+    <div class="overlay-card word-select-card">
+      <h2>Choisis un mot !</h2>
+      <p class="word-select-sub">Trouve chaque lettre pour épeler le mot.</p>
+      <div id="wordChoices" class="word-choices"></div>
+    </div>
+  </div>
+
+  <!-- Overlay victoire / défaite -->
+  <div id="overlay" class="overlay" hidden>
+    <div class="overlay-card">
+      <h2 id="overlayTitle"></h2>
+      <p>Score&nbsp;: <strong id="overlayScore">0</strong></p>
+      <p>Meilleur&nbsp;: <strong id="bestScore">0</strong></p>
+      <div class="overlay-buttons">
+        <button id="nextLevelBtn">Niveau suivant</button>
+        <button id="replayBtn">Rejouer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Overlay célébration -->
+  <div id="celebOverlay" class="overlay celeb-bg" hidden>
+    <div class="celeb-card">
+      <div id="celebChar" class="celeb-char">?</div>
+      <div id="celebLabel" class="celeb-label"></div>
+      <p class="celeb-hint">Appuie pour continuer</p>
+    </div>
+  </div>
+
+  <!-- Écran d'accueil -->
+  <div id="welcome" class="overlay welcome-bg">
+    <div class="overlay-card welcome-card">
+      <img src="assets/logo.svg" alt="" class="welcome-logo">
+      <h2 class="welcome-title">Jeu 9×9</h2>
+      <p class="welcome-desc">
+        L'IA place un <strong>départ</strong> (violet) et une <strong>cible</strong> (jaune) n'importe où sur la grille.
+        Trace ton chemin case par case — librement, horizontalement ou verticalement — pour <strong>atteindre la cible</strong>.
+        Les <strong>obstacles</strong> bloquent le passage : réfléchis à ton itinéraire !
+      </p>
+      <div class="welcome-example">
+        <div class="ex-grid">
+          <div class="ex-cell trace-ex">S</div>
+          <div class="ex-cell trace-ex">→</div>
+          <div class="ex-cell obstacle-ex">✕</div>
+          <div class="ex-cell empty-ex"></div>
+          <div class="ex-cell trace-ex">↓</div>
+          <div class="ex-cell empty-ex"></div>
+          <div class="ex-cell obstacle-ex">✕</div>
+          <div class="ex-cell empty-ex"></div>
+          <div class="ex-cell trace-ex">→</div>
+          <div class="ex-cell trace-ex">→</div>
+          <div class="ex-cell obstacle-ex">✕</div>
+          <div class="ex-cell target-ex">★</div>
+        </div>
+        <span class="ex-arrow">→ Contourne les obstacles pour atteindre ★</span>
+      </div>
+      <p class="welcome-sub">Choisis un mode d'apprentissage&nbsp;:</p>
+      <div class="mode-row">
+        <button class="mode-btn active" data-mode="chiffres">
+          <span class="mode-icon">123</span>
+          <span class="mode-label">Chiffres</span>
+        </button>
+        <button class="mode-btn" data-mode="lettres">
+          <span class="mode-icon">ABC</span>
+          <span class="mode-label">Lettres</span>
+        </button>
+        <button class="mode-btn" data-mode="formes">
+          <span class="mode-icon">△○□</span>
+          <span class="mode-label">Formes</span>
+        </button>
+        <button class="mode-btn" data-mode="mots">
+          <span class="mode-icon">MOT</span>
+          <span class="mode-label">Mots</span>
+        </button>
+      </div>
+      <p class="welcome-controls">Clic · Glisser · Touches fléchées</p>
+      <button id="welcomeStartBtn" class="btn-play">Jouer !</button>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 40">
+  <rect x="0" y="0" width="40" height="40" rx="10" fill="#60b0ff"/>
+  <rect x="12" y="10" width="16" height="4" rx="2" fill="#fff"/>
+  <rect x="12" y="18" width="4" height="12" rx="2" fill="#fff"/>
+  <rect x="20" y="18" width="4" height="8" rx="2" fill="#fff"/>
+  <rect x="28" y="18" width="4" height="12" rx="2" fill="#fff"/>
+  <text x="46" y="26" font-family="Inter,Arial,Helvetica,sans-serif" font-size="16" fill="#333">Jeu 9x9</text>
+</svg>

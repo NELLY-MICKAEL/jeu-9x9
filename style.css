@@ -1,0 +1,400 @@
+/* ============================================================
+   Reset & base
+   ============================================================ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0 }
+[hidden] { display: none !important }
+
+body {
+  font-family: Inter, Arial, Helvetica, sans-serif;
+  max-width: 860px;
+  margin: 16px auto;
+  padding: 0 14px;
+  background: #f2f3f7;
+  color: #222;
+}
+
+/* ============================================================
+   En-tête
+   ============================================================ */
+.header { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:10px }
+.header h1 { font-size:17px; font-weight:700 }
+.logo { width:80px; height:auto }
+
+/* ============================================================
+   HUD
+   ============================================================ */
+.hud {
+  display:flex; flex-wrap:wrap; gap:4px 18px;
+  background:#fff; border:1px solid #dde0e8; border-radius:8px;
+  padding:8px 14px; margin-bottom:8px; font-size:13px;
+}
+.hud-item { color:#555 }
+.hud-item strong { color:#111 }
+#traceCount  { font-size:15px; font-weight:700; color:#2060c0 }
+#optimalDist { font-size:14px; font-weight:700; color:#1a7f3c }
+.status-win  { color:#1a7f3c; font-weight:700 }
+.status-lose { color:#c00;    font-weight:700 }
+
+/* ============================================================
+   Légende
+   ============================================================ */
+.legend {
+  display:flex; flex-wrap:wrap; gap:6px 16px;
+  font-size:12px; color:#666; margin-bottom:8px;
+}
+.leg-item { display:flex; align-items:center; gap:5px }
+.leg-dot  { width:16px; height:16px; border-radius:3px; display:inline-block; border:1.5px solid transparent }
+.leg-start    { background:linear-gradient(135deg,#dd88ff,#8800cc); border-color:#5500aa }
+.leg-trace    { background:linear-gradient(135deg,#80c8ff,#2080e0); border-color:#1060c0 }
+.leg-target   { background:linear-gradient(135deg,#fff0a0,#ffd800); border-color:#c8a000 }
+.leg-hint     { background:rgba(80,160,255,.18); border:1.5px dashed #80b8f0 }
+.leg-obstacle { background:linear-gradient(135deg,#ede0c8,#d8c090); border-color:#b09050 }
+
+/* ============================================================
+   Grille + overlay mot
+   ============================================================ */
+.grid-wrapper {
+  position: relative;
+  width: fit-content;
+  margin-bottom: 10px;
+}
+.grid {
+  display: grid;
+  gap: 1px;
+  background: #9aa0b0;   /* couleur des séparateurs */
+  padding: 1px;
+  border-radius: 7px;
+  width: fit-content;
+  touch-action: none;
+  user-select: none;
+}
+
+/* Mot affiché en transparence sur la grille */
+.word-display {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 10;
+}
+.word-letter-box {
+  font-weight: 900;
+  padding: 0 5px;
+  color: rgba(40, 90, 210, 0.14);
+  transition: color 0.35s, text-shadow 0.35s;
+  user-select: none;
+  font-size: 52px;
+}
+.word-display[data-len="3"] .word-letter-box { font-size: 72px }
+.word-display[data-len="4"] .word-letter-box { font-size: 58px }
+.word-display[data-len="5"] .word-letter-box { font-size: 46px }
+.word-display[data-len="6"] .word-letter-box { font-size: 38px }
+.word-letter-box.found {
+  color: rgba(20, 160, 50, 0.72);
+  text-shadow: 0 0 18px rgba(30, 200, 60, 0.38);
+}
+@keyframes letter-pop {
+  0%   { transform: scale(1) }
+  55%  { transform: scale(1.45) }
+  100% { transform: scale(1) }
+}
+.word-letter-box.just-found { animation: letter-pop 0.48s cubic-bezier(.2,1.4,.5,1) }
+
+.cell {
+  width: 44px; height: 44px;
+  background: #fff;
+  display: flex; align-items:center; justify-content:center;
+  cursor: pointer;
+  font-size: 14px; font-weight: 700;
+  position: relative;
+  transition: background .1s;
+}
+.cell:hover { background: #eef4ff }
+
+/* --- Cible --- */
+.cell.target {
+  background: linear-gradient(135deg, #fff8c0, #ffd800);
+  color: #7a4800;
+  font-size: 17px;
+  animation: pulse-target 1.4s ease-in-out infinite;
+  z-index: 2;
+}
+/* Cible proche : bordure rouge (chemin difficile) */
+.cell.target-near {
+  box-shadow: inset 0 0 0 3px rgba(200,50,30,.55);
+}
+/* Cible loin : bordure verte (chemin plus ouvert) */
+.cell.target-far {
+  box-shadow: inset 0 0 0 3px rgba(30,160,50,.55);
+}
+@keyframes pulse-target {
+  0%,100% { box-shadow: inset 0 0 0 2px rgba(200,140,0,.3) }
+  50%      { box-shadow: inset 0 0 0 3px rgba(200,140,0,.8) }
+}
+
+/* --- Case accessible suivante (guide) --- */
+.cell.trace-hint {
+  background: rgba(80, 160, 255, .16);
+  outline: 2px dashed #80b8f0;
+  outline-offset: -2px;
+}
+
+/* --- Tracé du joueur --- */
+.cell.trace {
+  background: linear-gradient(135deg, #90ccff, #2080e0);
+  color: #fff;
+  font-size: 18px;
+  font-weight: 900;
+  z-index: 3;
+}
+
+/* --- Départ IA --- */
+.cell.trace-start {
+  background: linear-gradient(135deg, #dd88ff, #8800cc);
+  color: #fff;
+  font-size: 18px; font-weight: 900;
+  z-index: 3;
+  box-shadow: 0 0 0 2px #fff, 0 0 0 5px #aa00ff;
+  animation: ring-pulse 1.5s ease-in-out infinite;
+}
+@keyframes ring-pulse {
+  0%, 100% { box-shadow: 0 0 0 2px #fff, 0 0 0 5px #aa00ff }
+  50%       { box-shadow: 0 0 0 2px #fff, 0 0 0 10px #cc44ff, 0 0 18px rgba(170,0,255,.4) }
+}
+
+/* Connexions : ::before = vers case précédente, ::after = vers case suivante
+   Séparation de 1px dans le gap — les pseudo-éléments comblent ce pixel */
+.cell.trace.conn-prev-l::before,
+.cell.trace-start.conn-prev-l::before { content:''; position:absolute; left:-2px;   top:30%; width:3px; height:40%; background:#2080e0; z-index:5 }
+.cell.trace.conn-prev-r::before,
+.cell.trace-start.conn-prev-r::before { content:''; position:absolute; right:-2px;  top:30%; width:3px; height:40%; background:#2080e0; z-index:5 }
+.cell.trace.conn-prev-u::before,
+.cell.trace-start.conn-prev-u::before { content:''; position:absolute; top:-2px;    left:30%; width:40%; height:3px; background:#2080e0; z-index:5 }
+.cell.trace.conn-prev-d::before,
+.cell.trace-start.conn-prev-d::before { content:''; position:absolute; bottom:-2px; left:30%; width:40%; height:3px; background:#2080e0; z-index:5 }
+
+.cell.trace.conn-next-r::after,
+.cell.trace-start.conn-next-r::after  { content:''; position:absolute; right:-2px;  top:30%; width:3px; height:40%; background:#2080e0; z-index:5 }
+.cell.trace.conn-next-l::after,
+.cell.trace-start.conn-next-l::after  { content:''; position:absolute; left:-2px;   top:30%; width:3px; height:40%; background:#2080e0; z-index:5 }
+.cell.trace.conn-next-d::after,
+.cell.trace-start.conn-next-d::after  { content:''; position:absolute; bottom:-2px; left:30%; width:40%; height:3px; background:#2080e0; z-index:5 }
+.cell.trace.conn-next-u::after,
+.cell.trace-start.conn-next-u::after  { content:''; position:absolute; top:-2px;    left:30%; width:40%; height:3px; background:#2080e0; z-index:5 }
+
+/* Connexion depuis départ (violet) */
+.cell.trace-start.conn-next-r::after,
+.cell.trace-start.conn-next-l::after,
+.cell.trace-start.conn-next-d::after,
+.cell.trace-start.conn-next-u::after  { background:#9900ee }
+
+/* --- Tracés précédents (chaîne L) --- */
+.cell.hist-trace {
+  background: linear-gradient(135deg, #d8e4f0, #a8bcd4);
+  color: #5a6a80;
+  font-size: 13px;
+  font-weight: 600;
+  opacity: .72;
+  z-index: 1;
+}
+.cell.hist-start {
+  background: linear-gradient(135deg, #e8d0f8, #b898d8);
+  opacity: .65;
+  z-index: 1;
+}
+/* Connexions historique */
+.cell.hist-trace.conn-prev-l::before,
+.cell.hist-start.conn-prev-l::before { content:''; position:absolute; left:-2px;   top:30%; width:3px; height:40%; background:#98aec8; z-index:4 }
+.cell.hist-trace.conn-prev-r::before,
+.cell.hist-start.conn-prev-r::before { content:''; position:absolute; right:-2px;  top:30%; width:3px; height:40%; background:#98aec8; z-index:4 }
+.cell.hist-trace.conn-prev-u::before,
+.cell.hist-start.conn-prev-u::before { content:''; position:absolute; top:-2px;    left:30%; width:40%; height:3px; background:#98aec8; z-index:4 }
+.cell.hist-trace.conn-prev-d::before,
+.cell.hist-start.conn-prev-d::before { content:''; position:absolute; bottom:-2px; left:30%; width:40%; height:3px; background:#98aec8; z-index:4 }
+.cell.hist-trace.conn-next-r::after,
+.cell.hist-start.conn-next-r::after  { content:''; position:absolute; right:-2px;  top:30%; width:3px; height:40%; background:#98aec8; z-index:4 }
+.cell.hist-trace.conn-next-l::after,
+.cell.hist-start.conn-next-l::after  { content:''; position:absolute; left:-2px;   top:30%; width:3px; height:40%; background:#98aec8; z-index:4 }
+.cell.hist-trace.conn-next-d::after,
+.cell.hist-start.conn-next-d::after  { content:''; position:absolute; bottom:-2px; left:30%; width:40%; height:3px; background:#98aec8; z-index:4 }
+.cell.hist-trace.conn-next-u::after,
+.cell.hist-start.conn-next-u::after  { content:''; position:absolute; top:-2px;    left:30%; width:40%; height:3px; background:#98aec8; z-index:4 }
+
+/* Flash rouge = tracé raté */
+.cell.trace.trace-wrong {
+  background: linear-gradient(135deg, #ffb0b0, #e03030) !important;
+  animation: shake .4s ease;
+}
+@keyframes shake {
+  0%,100%{ transform:translateX(0)   }
+  25%    { transform:translateX(-4px) }
+  75%    { transform:translateX(4px)  }
+}
+
+/* Flash vert = cible atteinte */
+.cell.trace.trace-correct {
+  background: linear-gradient(135deg, #a0ffb0, #20c040) !important;
+}
+.cell.trace.pulse { animation: pop .4s ease }
+@keyframes pop {
+  0%   { transform:scale(1)    }
+  50%  { transform:scale(1.22) }
+  100% { transform:scale(1)    }
+}
+
+/* --- Obstacle --- */
+.cell.obstacle {
+  background-image: url("assets/obstacle.svg"),
+                    linear-gradient(135deg, #ede0c8, #d8c090);
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 55%;
+  border-color: #b09050;
+  cursor: default;
+}
+
+/* ============================================================
+   Contrôles
+   ============================================================ */
+.controls { padding: 6px 0 }
+.ctrl-hint { font-size:12px; color:#888; margin-bottom:8px; line-height:1.5 }
+kbd { background:#eee; border:1px solid #bbb; border-radius:3px; padding:1px 4px; font-size:11px }
+.buttons  { display:flex; flex-wrap:wrap; gap:7px; margin-bottom:8px }
+.obst-row, .extras-row { display:flex; align-items:center; gap:10px; margin-bottom:6px; font-size:14px }
+.score-line { font-size:15px; margin-top:4px }
+#testResults { margin-top:8px; font-family:monospace; font-size:13px; line-height:1.7 }
+
+button {
+  padding: 7px 13px; border-radius: 7px;
+  border: 1.5px solid #ccc; background: #fff;
+  cursor: pointer; font-size: 14px;
+}
+button:hover { background:#f0f6ff; border-color:#99c0ee }
+.btn-clear { border-color:#f0a0a0; color:#c00 }
+.btn-clear:hover { background:#fff0f0; border-color:#e06060 }
+
+/* ============================================================
+   Overlays communs
+   ============================================================ */
+.overlay {
+  position: fixed; inset: 0;
+  display: flex; align-items:center; justify-content:center;
+  z-index: 100;
+}
+.overlay-card {
+  background: #fff; border-radius:14px;
+  padding: 28px 36px; min-width:280px;
+  text-align:center; box-shadow:0 8px 32px rgba(0,0,0,.22);
+}
+.overlay-card h2  { font-size:22px; margin-bottom:14px }
+.overlay-card p   { margin-bottom:8px; font-size:15px }
+.overlay-buttons  { display:flex; gap:10px; justify-content:center; margin-top:14px }
+.overlay-title-win  { color:#1a7f3c }
+.overlay-title-lose { color:#c00 }
+
+/* ============================================================
+   Célébration
+   ============================================================ */
+.celeb-bg { background:rgba(0,0,0,.55) }
+.celeb-card {
+  background:#fff; border-radius:22px;
+  padding:50px 70px 36px;
+  text-align:center; cursor:pointer;
+  box-shadow:0 10px 48px rgba(0,0,0,.35);
+  animation: zoomIn .28s cubic-bezier(.2,1.4,.5,1);
+}
+@keyframes zoomIn { from{transform:scale(.35);opacity:0} to{transform:scale(1);opacity:1} }
+.celeb-char  { font-size:130px; font-weight:900; line-height:1; margin-bottom:16px }
+.celeb-label { font-size:26px; font-weight:700; color:#222; margin-bottom:10px }
+.celeb-hint  { font-size:13px; color:#aaa }
+
+/* ============================================================
+   Écran d'accueil
+   ============================================================ */
+/* ============================================================
+   Sélection de mot
+   ============================================================ */
+.word-select-bg { background: rgba(10, 30, 80, 0.75) }
+.word-select-card { min-width: 300px }
+.word-select-sub { font-size: 14px; color: #666; margin-bottom: 14px }
+.word-choices { display: flex; flex-direction: column; gap: 10px; margin-top: 4px }
+.word-choice-btn {
+  font-size: 24px; font-weight: 800; letter-spacing: 5px;
+  padding: 13px 24px; border-radius: 11px;
+  border: 2.5px solid #2a6db5; background: #e8f0ff;
+  cursor: pointer; color: #1a3a6b;
+  transition: background 0.12s, transform 0.1s, border-color 0.12s;
+}
+.word-choice-btn:hover { background: #c8deff; border-color: #1a4f9a; transform: scale(1.04) }
+
+/* ============================================================
+   Écran d'accueil
+   ============================================================ */
+.welcome-bg { background:linear-gradient(135deg,#1a3a6b,#2a6db5) }
+.welcome-card { max-width:460px; width:93vw; padding:30px 34px 26px }
+.welcome-logo { width:72px; display:block; margin:0 auto 12px }
+.welcome-title { font-size:26px; font-weight:800; color:#1a3a6b; margin-bottom:8px }
+.welcome-desc  { font-size:14px; color:#444; margin-bottom:12px }
+
+/* Mini exemple de tracé */
+.welcome-example {
+  display:flex; flex-direction:column; align-items:center; gap:8px;
+  justify-content:center; margin-bottom:14px;
+}
+.ex-grid { display:grid; grid-template-columns:repeat(4,32px); gap:2px }
+.ex-cell {
+  width:32px; height:32px; border-radius:4px;
+  display:flex; align-items:center; justify-content:center;
+  font-size:13px; font-weight:800;
+}
+.trace-ex    { background:linear-gradient(135deg,#90ccff,#2080e0); color:#fff }
+.target-ex   { background:linear-gradient(135deg,#fff8c0,#ffd800); color:#7a4800 }
+.obstacle-ex { background:linear-gradient(135deg,#ede0c8,#d8c090); color:#8a6030; font-size:11px }
+.empty-ex    { background:#f0f0f0; border:1px solid #ddd }
+.ex-arrow    { font-size:11px; color:#555; max-width:120px; line-height:1.4; text-align:center }
+
+.welcome-sub   { font-size:14px; font-weight:600; color:#555; margin:14px 0 8px }
+.welcome-controls { font-size:12px; color:#999; margin-bottom:18px }
+
+.mode-row { display:flex; gap:9px; justify-content:center; margin-bottom:14px }
+.mode-btn {
+  display:flex; flex-direction:column; align-items:center; gap:3px;
+  padding:12px 16px; border-radius:11px;
+  border:2.5px solid #ddd; background:#f8f8f8;
+  cursor:pointer; min-width:88px;
+  transition:border-color .15s, background .15s;
+}
+.mode-btn:hover { background:#eef4ff; border-color:#aac8f0 }
+.mode-btn.active { border-color:#2a6db5; background:#e4eeff }
+.mode-icon  { font-size:20px; font-weight:800; color:#2a6db5 }
+.mode-label { font-size:12px; font-weight:600; color:#444 }
+.mode-btn.active .mode-icon { color:#1a4f9a }
+
+.btn-play {
+  display:block; width:100%; padding:15px;
+  border-radius:12px; border:none;
+  background:linear-gradient(135deg,#2a6db5,#1a4f9a);
+  color:#fff; font-size:21px; font-weight:800;
+  cursor:pointer; letter-spacing:.4px;
+  box-shadow:0 4px 16px rgba(26,63,154,.35);
+  transition:transform .1s, box-shadow .1s;
+}
+.btn-play:hover { transform:translateY(-1px); box-shadow:0 6px 22px rgba(26,63,154,.45) }
+.btn-play:active { transform:translateY(0) }
+
+/* ============================================================
+   Confettis victoire
+   ============================================================ */
+.confetti-piece {
+  position: fixed;
+  pointer-events: none;
+  z-index: 300;
+  animation: confetti-fall linear forwards;
+}
+@keyframes confetti-fall {
+  0%   { transform: translateY(0)    rotate(0deg)   scaleX(1);   opacity: 1 }
+  60%  { opacity: 1 }
+  100% { transform: translateY(70vh) rotate(540deg) scaleX(0.4); opacity: 0 }
+}
